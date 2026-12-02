@@ -72,8 +72,11 @@ export class MersenneTwister {
     return y >>> 0;
   }
 
+  /** Returns a number in [0, 1), like `Math.random()`. */
   random() {
-    return this.randomNumber() / 0xffffffff;
+    // Divide by 2^32, not 2^32 - 1: the largest output must stay below 1,
+    // or `shuffle` picks an index past the end of the array.
+    return this.randomNumber() / 0x100000000;
   }
 }
 
