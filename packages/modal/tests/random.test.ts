@@ -1,20 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { MersenneTwister, shuffle } from "../src/random";
 
+// `randomNumber` is private; expose it to the spy as a public method.
 type WithRawOutput = { randomNumber: () => number };
+
+/** Makes every `MersenneTwister` return `output` as its raw 32-bit draw. */
+function forceRawOutput(output: number) {
+  vi.spyOn(
+    MersenneTwister.prototype as unknown as WithRawOutput,
+    "randomNumber",
+  ).mockReturnValue(output);
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("MersenneTwister", () => {
   it("returns values in [0, 1)", () => {
-    const rng = new MersenneTwister(42);
     // Force the largest 32-bit output the generator can produce.
-    (rng as unknown as WithRawOutput).randomNumber = () => 0xffffffff;
-    expect(rng.random()).toBeLessThan(1);
+    forceRawOutput(0xffffffff);
+    expect(new MersenneTwister(42).random()).toBeLessThan(1);
   });
 
   it("returns 0 for the smallest output", () => {
-    const rng = new MersenneTwister(42);
-    (rng as unknown as WithRawOutput).randomNumber = () => 0;
-    expect(rng.random()).toBe(0);
+    forceRawOutput(0);
+    expect(new MersenneTwister(42).random()).toBe(0);
   });
 });
 
@@ -35,23 +46,10 @@ describe("shuffle", () => {
 
   it("keeps a permutation when the generator hits its largest output", () => {
     // Every draw at the top of the range: j must still stay within [0, i].
-    const raw = Object.getOwnPropertyDescriptor(
-      MersenneTwister.prototype,
-      "randomNumber",
-    );
-    Object.defineProperty(MersenneTwister.prototype, "randomNumber", {
-      configurable: true,
-      value: () => 0xffffffff,
-    });
-    try {
-      const input = ["a", "b", "c"];
-      const shuffled = shuffle(1, input);
-      expect(shuffled).toHaveLength(input.length);
-      expect([...shuffled].sort()).toEqual(input);
-    } finally {
-      if (raw) {
-        Object.defineProperty(MersenneTwister.prototype, "randomNumber", raw);
-      }
-    }
+    forceRawOutput(0xffffffff);
+    const input = ["a", "b", "c"];
+    const shuffled = shuffle(1, input);
+    expect(shuffled).toHaveLength(input.length);
+    expect([...shuffled].sort()).toEqual(input);
   });
 });
