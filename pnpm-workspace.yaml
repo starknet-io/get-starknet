@@ -10,7 +10,13 @@ catalog:
   tsdown: ^0.21.9
   typescript: ^5.9.3
   vitest: ^4.1.12
-# Security fix that sits outside the parent's semver range (docs site only):
-# toml via vocs / remark-mdx-frontmatter (^3).
+# Security pins.
+# toml: vocs / remark-mdx-frontmatter ask for ^3; 5.x is the patched line.
+# The others stay on the latest patched release of the line already in the tree.
 overrides:
   toml@<5.0.1: ^5.0.1
+  "terser@>=5.0.0 <5.51.3": 5.51.4
+  "ws@>=8.0.0 <8.23.0": 8.23.1
+  "cross-spawn@>=7.0.0 <7.1.0": 7.1.2
+  "hono@>=4.0.0 <4.13.16": 4.13.23
+  "@hono/node-server@>=2.0.0 <2.1.6": 2.1.11
