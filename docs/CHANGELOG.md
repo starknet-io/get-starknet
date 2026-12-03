@@ -1,5 +1,14 @@
 # get-starknet-docs
 
+## 0.0.15
+
+### Patch Changes
+
+- Updated dependencies [ca3ef2f]
+- Updated dependencies [8ead0eb]
+  - @starknet-io/get-starknet-modal@6.1.5
+  - @starknet-io/get-starknet-wallet-standard@6.1.5
+
 ## 0.0.14
 
 ### Patch Changes

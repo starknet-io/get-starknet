@@ -1,5 +1,14 @@
 # @starknet-io/get-starknet-modal
 
+## 6.1.5
+
+### Patch Changes
+
+- ca3ef2f: Keep `MersenneTwister.random()` below 1 so the wallet shuffle never
+  adds an `undefined` entry.
+- Updated dependencies [8ead0eb]
+  - @starknet-io/get-starknet-wallet-standard@6.1.5
+
 ## 6.1.0
 
 ### Minor Changes
