@@ -10,6 +10,7 @@ import {
   type StandardEventsNames,
   type StandardEventsOnMethod,
 } from "@wallet-standard/features";
+import { Hex } from "ox";
 
 import {
   formatStarknetChainId,
@@ -177,7 +178,7 @@ export class StarknetInjectedWallet implements WalletWithStarknetFeatures {
       return;
     }
 
-    const chain = formatStarknetChainId(chainId);
+    const chain = formatStarknetChainId(toHexChainId(chainId));
 
     if (!isStarknetChain(chain)) {
       throw new Error(`Invalid Starknet chain: ${chain}`);
@@ -229,4 +230,16 @@ export class StarknetInjectedWallet implements WalletWithStarknetFeatures {
 
     return chain;
   }
+}
+
+// Starknet chain ids are short strings. Wallets should hex encode them, but
+// Ready Wallet (formerly Argent X) passes the chain id of custom networks to
+// `networkChanged` as the plain short string, e.g. "SN_SEPOLIA".
+const SHORT_STRING_REGEX = /^[\x20-\x7e]{1,31}$/;
+
+function toHexChainId(chainId: string): string {
+  if (Hex.validate(chainId) || !SHORT_STRING_REGEX.test(chainId)) {
+    return chainId;
+  }
+  return Hex.fromString(chainId);
 }

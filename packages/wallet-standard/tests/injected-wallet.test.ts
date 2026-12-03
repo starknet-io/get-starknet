@@ -167,6 +167,27 @@ describe("StarknetInjectedWallet", () => {
       );
     });
 
+    it("accepts a short string chain id when the network changes", async () => {
+      await wallet.features[StandardConnect].connect({ silent: false });
+
+      const changeListener = vi.fn();
+
+      wallet.features[StandardEvents].on("change", changeListener);
+
+      const networkChangedHandler = (
+        mockInjected.on as ReturnType<typeof vi.fn>
+      ).mock.calls.find((call) => call[0] === "networkChanged")?.[1];
+
+      // Ready Wallet (formerly Argent X) passes the chain id of custom
+      // networks as a short string, not hex encoded.
+      expect(() => networkChangedHandler("SN_SEPOLIA")).not.toThrow();
+
+      expect(changeListener).toHaveBeenCalled();
+      expect(wallet.accounts[0].chains[0]).toBe(
+        "starknet:0x534e5f5345504f4c4941",
+      );
+    });
+
     it("allows removing event listeners", async () => {
       const changeListener = vi.fn();
       const off = wallet.features[StandardEvents].on("change", changeListener);
