@@ -1,5 +1,12 @@
 # @starknet-io/get-starknet-virtual-wallet
 
+## 6.1.5
+
+### Patch Changes
+
+- Updated dependencies [8ead0eb]
+  - @starknet-io/get-starknet-wallet-standard@6.1.5
+
 ## 6.1.4
 
 ### Patch Changes

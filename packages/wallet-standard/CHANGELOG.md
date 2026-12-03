@@ -1,5 +1,12 @@
 # @starknet-io/get-starknet-wallet-standard
 
+## 6.1.5
+
+### Patch Changes
+
+- 8ead0eb: Accept a short string chain id (e.g. `SN_SEPOLIA`) in
+  `networkChanged` instead of throwing.
+
 ## 6.1.4
 
 ### Patch Changes
