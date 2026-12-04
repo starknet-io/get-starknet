@@ -43,4 +43,35 @@ describe("storage helpers", () => {
 
     expect(getOrInitSortSeed()).toBe(getOrInitSortSeed());
   });
+
+  it("keep the same sort seed when reading storage throws", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+        setItem: () => {},
+        removeItem: () => {},
+      },
+    });
+
+    expect(getOrInitSortSeed()).toBe(getOrInitSortSeed());
+  });
+
+  it("keep the same sort seed when writing to storage throws", () => {
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: () => null,
+        setItem: () => {
+          throw new DOMException(
+            "The quota has been exceeded.",
+            "QuotaExceededError",
+          );
+        },
+        removeItem: () => {},
+      },
+    });
+
+    expect(getOrInitSortSeed()).toBe(getOrInitSortSeed());
+  });
 });
