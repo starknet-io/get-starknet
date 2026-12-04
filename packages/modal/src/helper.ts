@@ -1,34 +1,66 @@
 const LAST_CONNECTED_WALLET_KEY = "get-starknet.last-connected-wallet";
 const SORT_SEED_KEY = "get-starknet.sort-seed";
 
-export function getLastConnectedWalletId(): string | null {
+/**
+ * Returns `localStorage`, or `null` when there is none: during server
+ * rendering, or when the browser blocks storage (e.g. a sandboxed iframe or
+ * disabled site data), where reading `window.localStorage` throws.
+ */
+function getStorage(): Storage | null {
   if (typeof window === "undefined") {
     return null;
   }
-  const lastConnectedWalletId = window.localStorage.getItem(
-    LAST_CONNECTED_WALLET_KEY,
-  );
-  return lastConnectedWalletId || null;
+  try {
+    return window.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function readItem(key: string): string | null {
+  try {
+    return getStorage()?.getItem(key) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeItem(key: string, value: string | null) {
+  try {
+    const storage = getStorage();
+    if (value) {
+      storage?.setItem(key, value);
+    } else {
+      storage?.removeItem(key);
+    }
+  } catch {
+    // Storage is full or blocked: nothing to persist to.
+  }
+}
+
+export function getLastConnectedWalletId(): string | null {
+  return readItem(LAST_CONNECTED_WALLET_KEY) || null;
 }
 
 export function setLastConnectedWalletId(walletId: string | null) {
-  if (typeof window === "undefined") {
-    return;
-  }
-  if (walletId) {
-    window.localStorage.setItem(LAST_CONNECTED_WALLET_KEY, walletId);
-  } else {
-    window.localStorage.removeItem(LAST_CONNECTED_WALLET_KEY);
-  }
+  writeItem(LAST_CONNECTED_WALLET_KEY, walletId);
 }
 
+// Used when there is no storage, so the order stays the same across renders.
+let fallbackSortSeed: number | undefined;
+
 export function getOrInitSortSeed(): number {
+  if (!getStorage()) {
+    fallbackSortSeed ??= Math.floor(Math.random() * 1_000_00);
+    return fallbackSortSeed;
+  }
+
   const now = Math.floor(Date.now() / 1000);
   const expirationSeconds = 600; // 10 minutes
-  const stored = window.localStorage.getItem(SORT_SEED_KEY);
+  const stored = readItem(SORT_SEED_KEY);
 
   function write(seed: number, timestamp: number) {
-    window.localStorage.setItem(SORT_SEED_KEY, `${seed}:${timestamp}`);
+    writeItem(SORT_SEED_KEY, `${seed}:${timestamp}`);
     return seed;
   }
 
