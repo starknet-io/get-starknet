@@ -46,37 +46,53 @@ export function setLastConnectedWalletId(walletId: string | null) {
   writeItem(LAST_CONNECTED_WALLET_KEY, walletId);
 }
 
-// Used when there is no storage, so the order stays the same across renders.
+// Used when storage can't be read or written, so the order stays the same
+// across renders.
 let fallbackSortSeed: number | undefined;
 
+function newSortSeed(): number {
+  return Math.floor(Math.random() * 1_000_00);
+}
+
 export function getOrInitSortSeed(): number {
-  if (!getStorage()) {
-    fallbackSortSeed ??= Math.floor(Math.random() * 1_000_00);
+  const storage = getStorage();
+  if (!storage) {
+    fallbackSortSeed ??= newSortSeed();
+    return fallbackSortSeed;
+  }
+
+  let stored: string | null;
+  try {
+    stored = storage.getItem(SORT_SEED_KEY);
+  } catch {
+    fallbackSortSeed ??= newSortSeed();
     return fallbackSortSeed;
   }
 
   const now = Math.floor(Date.now() / 1000);
   const expirationSeconds = 600; // 10 minutes
-  const stored = readItem(SORT_SEED_KEY);
 
-  function write(seed: number, timestamp: number) {
-    writeItem(SORT_SEED_KEY, `${seed}:${timestamp}`);
-    return seed;
-  }
-
+  let seed: number | undefined;
   if (stored) {
     const [seedStr, tsStr] = stored.split(":");
-    const seed = Number(seedStr);
+    const storedSeed = Number(seedStr);
     const ts = Number(tsStr);
-    if (Number.isFinite(seed) && Number.isFinite(ts)) {
-      if (now - ts > expirationSeconds) {
-        const newSeed = Math.floor(Math.random() * 1_000_00);
-        return write(newSeed, now);
-      }
-      return write(seed, now);
+    if (
+      Number.isFinite(storedSeed) &&
+      Number.isFinite(ts) &&
+      now - ts <= expirationSeconds
+    ) {
+      seed = storedSeed;
     }
   }
+  // A seed that could not be saved earlier is reused, so that a storage that
+  // rejects writes (e.g. full) doesn't give a new order on every render.
+  seed ??= fallbackSortSeed ?? newSortSeed();
 
-  const newSeed = Math.floor(Math.random() * 1_000_00);
-  return write(newSeed, now);
+  try {
+    storage.setItem(SORT_SEED_KEY, `${seed}:${now}`);
+  } catch {
+    fallbackSortSeed = seed;
+  }
+  return seed;
 }
